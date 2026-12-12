@@ -1,0 +1,11 @@
+{
+  "missing":"drop",
+  "items":[
+    {"id":"clear","type":"scale","min":1,"max":5,"section":"usability"},
+    {"id":"confusing","type":"scale","min":1,"max":5,"reverse":true,"section":"usability"},
+    {"id":"easy","type":"scale","min":1,"max":5,"section":"usability"},
+    {"id":"useful","type":"scale","min":1,"max":5,"section":"value"},
+    {"id":"wasteful","type":"scale","min":1,"max":5,"reverse":true,"section":"value"},
+    {"id":"relevant","type":"scale","min":1,"max":5,"section":"value"}
+  ]
+}

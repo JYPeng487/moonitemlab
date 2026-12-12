@@ -1,0 +1,9 @@
+{
+  "missing":"zero",
+  "items":[
+    {"id":"variant","type":"single","choices":["A","B","C"],"keys_by_form":{"blue":["A"],"gold":["B"]}},
+    {"id":"exact","type":"multiple","choices":["A","B","C"],"keys":["B","C"]},
+    {"id":"parts","type":"partial","choices":["A","B","C","D"],"keys":["A","C"],"max":4},
+    {"id":"essay","type":"score","max":5}
+  ]
+}

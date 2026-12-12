@@ -27,7 +27,7 @@ fn columns_for(
 ) -> Map[String, Int32] raise {
   let positions = Map([])
   for i, raw in headers {
-    let name = raw.trim_space().to_owned()
+    let name = raw.trim().to_owned()
     guard name != "" && !positions.contains(name) else {
       fail("empty or repeated column: " + name)
     }
@@ -60,7 +60,7 @@ fn score_record(
   let mut excluded = false
   for i, item in design.items {
     let raw = fields[positions[item.id]]
-    if raw.trim_space().is_empty() {
+    if raw.trim().is_empty() {
       form.blanks[i] += 1
       match design.missing {
         "reject" => fail(item.id + ": missing response")
@@ -89,15 +89,16 @@ pub fn Design::score_csv(self : Design, text : String) -> ScoreTable raise {
   let positions = columns_for(self, records[0])
   let forms : Array[ScoredForm] = []
   let indices = Map([])
+  let variants = []
   let seen : Map[(String, String), Bool] = Map([])
   for i = 1; i < records.length(); i = i + 1 {
     let fields = records[i]
-    let id = fields[positions["id"]].trim_space().to_owned()
+    let id = fields[positions["id"]].trim().to_owned()
     guard id != "" else { fail("empty id in record \{i + 1}") }
     let name = match positions.get("form") {
       None => ""
       Some(index) => {
-        let name = fields[index].trim_space().to_owned()
+        let name = fields[index].trim().to_owned()
         guard name != "" else { fail("missing form in record \{i + 1}") }
         name
       }
@@ -107,6 +108,7 @@ pub fn Design::score_csv(self : Design, text : String) -> ScoreTable raise {
     }
     seen[(name, id)] = true
     if !indices.contains(name) {
+      variants.push(self.for_form(name))
       indices[name] = forms.length()
       forms.push({
         name,
@@ -115,7 +117,13 @@ pub fn Design::score_csv(self : Design, text : String) -> ScoreTable raise {
         blanks: Array::make(self.items.length(), 0),
       })
     }
-    score_record(self, positions, fields, forms[indices[name]], id) catch {
+    score_record(
+      variants[indices[name]],
+      positions,
+      fields,
+      forms[indices[name]],
+      id,
+    ) catch {
       err => fail("record \{i + 1}: " + err.to_string())
     }
   }

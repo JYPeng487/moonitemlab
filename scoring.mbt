@@ -12,11 +12,11 @@ fn numeric_response(item : Item, raw : String) -> Double raise {
   let value = @json.parse(raw) catch {
     _ => fail(item.id + ": expected a decimal number")
   }
-  guard value.as_number() is Some(n) && n >= item.minimum && n <= item.maximum else {
+  guard value is Number(n) && n >= item.minimum && n <= item.maximum else {
     fail(item.id + ": score outside the allowed range")
   }
-  guard item.kind != "scale" || n.floor() == n else {
-    fail(item.id + ": expected an integer scale rating")
+  guard (item.kind != "scale" && item.kind != "binary") || n.floor() == n else {
+    fail(item.id + ": expected an integer rating")
   }
   if item.reverse {
     item.minimum + item.maximum - n
@@ -29,7 +29,7 @@ fn numeric_response(item : Item, raw : String) -> Double raise {
 fn selected_labels(item : Item, raw : String) -> Array[String] raise {
   let picked = Map([])
   for part in raw.split("|") {
-    let token = part.trim_space().to_owned()
+    let token = part.trim().to_owned()
     guard item.choices.contains(token) else {
       fail(item.id + ": unrecognized choice " + token)
     }
@@ -49,9 +49,12 @@ fn selected_labels(item : Item, raw : String) -> Array[String] raise {
 /// Partial credit is the fraction of keys selected minus the fraction of
 /// distractors selected, floored at zero, then scaled to the item's weight.
 pub fn Item::score(self : Item, text : String) -> Response raise {
-  let raw = text.trim_space().to_owned()
+  let raw = text.trim().to_owned()
   guard raw != "" else { fail(self.id + ": blank response") }
-  if self.kind == "score" || self.kind == "scale" {
+  guard self.keys_by_form.is_empty() else {
+    fail("select a form with for_form before scoring")
+  }
+  if self.choices.is_empty() {
     return { points: numeric_response(self, raw), selected: [], blank: false, }
   }
   let selected = selected_labels(self, raw)

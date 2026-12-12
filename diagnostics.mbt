@@ -175,7 +175,10 @@ fn analyze_subset(
     let item = design.items[indices[i]]
     if item.maximum != 1.0 ||
       item.minimum != 0.0 ||
-      !(item.kind == "single" || item.kind == "multiple" || item.kind == "scale") {
+      !(item.kind == "single" ||
+      item.kind == "multiple" ||
+      item.kind == "binary" ||
+      item.kind == "scale") {
       binary = false
     }
     for j, value in column {
@@ -231,6 +234,7 @@ pub fn analyze(design_json : String, responses_csv : String) -> Report raise {
     members[item.section].push(i)
   }
   let forms = table.forms.map(form => {
+    let variant = design.for_form(form.name)
     let retained = form.rows.length()
     let excluded = form.excluded.length()
     {
@@ -238,9 +242,9 @@ pub fn analyze(design_json : String, responses_csv : String) -> Report raise {
       submitted: retained + excluded,
       retained,
       excluded,
-      overall: analyze_subset(design, form, indices, "overall"),
+      overall: analyze_subset(variant, form, indices, "overall"),
       sections: sections.map(name => {
-        analyze_subset(design, form, members[name], name)
+        analyze_subset(variant, form, members[name], name)
       }),
     }
   })
