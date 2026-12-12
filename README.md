@@ -1,5 +1,105 @@
 # MoonItemLab
 
-A local MoonBit library and CLI for classical item analysis. Given a scoring specification and a response table, the project aims to show how items behave across a cohort, which options merit review and how internal consistency changes when an item is omitted.
+Use one class's responses to review a suspected answer-key error, compare equivalent items across test forms, or check a reverse-scored survey. MoonItemLab is an original MoonBit implementation of classical item analysis. The library works on strings and typed records. The JS command uses Node.js to read local UTF-8 files. Analysis requires no Python, R, database or remote service.
 
-The first release targets single and multiple choice, partial credit, scored responses and reverse-keyed survey scales. All examples use synthetic data.
+## One minute to review a question
+
+Use the MoonBit toolchain with the JS target and Node.js 24. In a fresh checkout or an unpacked Mooncakes ZIP, run:
+
+```sh
+moon run cmd/moonitemlab --target js -- review examples/exam.json examples/exam.csv
+```
+
+Six people answered the first question. Three chose A, three chose B, nobody chose C. The key says A. The report shows facility **0.5**, corrected item-rest correlation **−0.87038828**, and upper-minus-lower discrimination **−1**. Those who chose B averaged 2.33 points on the other questions, versus 0.67 for A. Check the wording and key with the instructor. A negative correlation alone cannot establish that a key is wrong.
+
+Change just `key_check.keys` in a copy of the design from `["A"]` to `["B"]`. The facility stays at 0.5 and the corrected correlation becomes **+0.87038828**. The automated check runs both versions.
+
+## Three workflows
+
+All examples contain invented responses. Commands print to standard output. The `review` command produces text, the others produce JSON. Errors return status 1 and a JSON error. Keep person-level `score` results private.
+
+```sh
+moon run cmd/moonitemlab --target js -- analyze examples/exam.json examples/exam.csv
+moon run cmd/moonitemlab --target js -- score examples/forms.json examples/forms.csv
+moon run cmd/moonitemlab --target js -- compare examples/forms.json examples/forms.csv blue
+moon run cmd/moonitemlab --target js -- analyze examples/survey.json examples/survey.csv
+```
+
+* **Question review.** Look at `forms[0].overall.items[0]`. The key has a negative selection correlation, distractor B has a positive one, C was never selected. The report includes option counts and mean scores on other questions.
+* **Parallel forms.** The blue form uses A, gold uses B. Both include exact multiple selection, balanced partial credit and a manually marked essay. The first blue score row is [1, 1, 4, 4.5]. Relative to blue, gold's first-item facility is 0.25 versus 0.75, a change of −0.50. A descriptive difference may reflect different cohorts. The tool makes no statistical claim of unfairness.
+* **Questionnaire analysis.** Of nine submissions, eight are complete. Two items are reverse-keyed. The overall raw alpha is approximately 0.925116. The usability and value sections have separate item-rest statistics and raw alphas of 0.904523 and 0.951955. Inspect the sections individually before interpreting a combined scale.
+
+## Library consumer
+
+In a new MoonBit project, run `moon add JYPeng487/moonitemlab@0.1.0`. Use this `moon.pkg` for an executable:
+
+```moonbit
+import {
+  "JYPeng487/moonitemlab" @lab,
+}
+pkgtype(kind: "executable")
+```
+
+Save as `main.mbt` and run `moon run . --target js`. Expected values are 0.5, approximately −0.87038828, and −1.
+
+```moonbit
+fn main {
+  let design =
+    #|{"items":[{"id":"q","type":"single","choices":["A","B"],"keys":["A"]},{"id":"rest","type":"score","max":3}]}
+  let csv = "id,q,rest\n1,A,0\n2,A,1\n3,A,1\n4,B,2\n5,B,2\n6,B,3"
+  let report = @lab.analyze(design, csv) catch {
+    error => abort(error.to_string())
+  }
+  let item = report.forms[0].overall.items[0]
+  println(item.facility)
+  println(item.corrected_r.unwrap())
+  println(item.groups.unwrap().discrimination)
+}
+```
+
+`parse_design` validates a design. Use `design.score_csv` for respondent scores, `design.for_form(name)` to bind answer keys before scoring one cell, and `analyze` for cohort statistics. Call `report.review()` for a text summary or `report.compare("blue")` for signed differences. For a pre-scored column-major matrix use `consistency(columns, binary=true)` for alpha and KR-20. See [the generated public API](pkg.generated.mbti).
+
+## Data contract for 0.1.0
+
+The JSON design has a nonempty `items` array and optional `missing`. Use unique JSON member names. Each item has a unique `id`, a `type`, and optionally a `section`. A section uses only its own items for totals, reliability and corrected correlations. All items also contribute to the overall report. Unknown fields fail validation.
+
+| Type | Required data and scoring |
+| --- | --- |
+| `single` | Supply `choices` and exactly one correct label in `keys`. One selection per cell. |
+| `multiple` | Supply `choices` and `keys`. The selected set must equal the key set to earn credit. Order is immaterial. |
+| `partial` | Supply `choices`, `keys` and at least one distractor. Credit fraction = max(0, fraction of keys picked − fraction of distractors picked). Selecting everything earns zero. |
+| `binary` | Pre-scored zero or one. Enables dichotomous reliability without the original option labels. |
+| `score` | Numeric points between zero and `max`, inclusive. Fractional points allowed. |
+| `scale` | Integer response within required inclusive integer `min` and `max`. For `reverse: true` the score is min + max − response. |
+
+Choice items multiply credit by `max` (default 1). `score` also defaults to a maximum of 1. Use decimal JSON number syntax and scores in ordinary measurement units. Bounds must be within ±1e9 with a span of at least 1e−9. Replace `keys` by `keys_by_form` for form-specific answers. Every observed form must have a key for every such item. Use a common item ID for comparable columns. Unrelated instruments require separate designs.
+
+Use comma-separated UTF-8 with an `id` column, optional `form` and one column per item, in any order. Quoted fields, doubled quotes, embedded line breaks, CRLF, LF and a leading BOM are supported. Outer whitespace is trimmed for responses and identifiers. Separate multiple selections with `|`. Unknown options, repeated selections, duplicate IDs within a form, unrecognized columns and ragged rows fail. A blank means a missing response.
+
+* `reject` (default) stops at a blank.
+* `drop` excludes the entire record from the form and its sections. Malformed nonblank answers still fail. An empty retained form is an error.
+* `zero` counts blanks as zero points and no selections. It is unavailable for survey scales.
+
+Blank counts cover submissions before exclusion. All item and option proportions use retained rows. The score export preserves selected labels in design order, blank flags and excluded IDs. Aggregate outputs omit respondent IDs.
+
+## Statistical definitions
+
+* Facility is (mean − minimum possible)/(maximum possible − minimum possible). The score summary uses sample variance and SD. The corrected correlation is Pearson's r between item points and the sum on all other items in the same analysis. For binary items this is the corrected point-biserial correlation.
+* Rank by that remaining score. Take the lowest and highest ceil(27% of n), include all cutoff ties, and show the actual group sizes. Discrimination is upper minus lower facility. Overlapping groups are omitted and flagged. To absorb decimal round-off, totals differing by at most 1e−14 × (1 + maximum absolute magnitude) are treated as tied at cutoffs and when detecting a constant total.
+* Raw alpha uses k/(k−1) × (1 − sum of item variances / variance of total scores). Deleted alpha removes one column before recomputing. KR-20 uses the sum of p(1−p) and population variance, only for unit-weight dichotomous designs (single, exact multiple, binary or a 0–1 scale). Negative reliability is retained. Undefined optional fields are absent in JSON and shown as n/a in text. Reliability reasons and item flags explain constant data, too few records or items, and ineligible KR-20 designs.
+* Each option is a binary selection indicator. Selection correlation uses the remaining score. Multi-select proportions can add to more than one. A positive distractor correlation or a negative key correlation prompts human review.
+
+## Independent checks and scope
+
+```sh
+moon check --target js
+moon test --target js
+moon build --target js
+python tools/check_reports.py
+```
+
+Python 3.10+ checks handwritten score matrices, option evidence, signed contrasts, complete-case sections, seeded binary tables, tied groups and malformed inputs against standard-library statistics. The [CI workflow](https://github.com/JYPeng487/moonitemlab/actions/workflows/check.yml) also runs `Rscript --vanilla tools/check_reference.R` with [CTT 2.3.4](https://cran.r-project.org/package=CTT), [psych](https://cran.r-project.org/package=psych) and jsonlite. These are external test oracles installed on the runner. No third-party data, R package code or compiled tools are bundled.
+
+This release targets local, in-memory classical test analysis with complete-case or explicit zero scoring. Work for the December release includes subgroup comparisons, bootstrap intervals, rescoring scenarios, HTML reporting and larger workload measurements. Item-response theory fitting, automatic key changes and high-stakes decisions are outside the project.
+
+Method references: [CTT itemAnalysis](https://cran.r-project.org/web/packages/CTT/refman/CTT.html), [psych alpha](https://www.personality-project.org/r/psych/help/alpha.html), [Moodle quiz statistics](https://docs.moodle.org/501/en/Quiz_statistics_report). MoonItemLab is original code released under the [MIT license](LICENSE).
