@@ -22,6 +22,7 @@ pub struct ItemStats {
   facility : Double
   full_credit_count : Int32
   corrected_r : Double?
+  groups : TailGroups?
   alpha_without : Double?
   flags : Array[String]
   options : Array[OptionStats]
@@ -115,6 +116,7 @@ fn item_diagnostics(
   let summary = describe(scores)
   let (rest, remaining_ss) = omit_column(columns, position)
   let corrected_r = correlation(scores, rest)
+  let groups = tail_groups(item, scores, rest)
   let alpha_without = coefficient(
     columns.length() - 1,
     remaining_ss,
@@ -135,6 +137,9 @@ fn item_diagnostics(
   if corrected_r is Some(value) && value < 0.0 {
     flags.push("negative_item_rest")
   }
+  if groups is None {
+    flags.push("overlapping_tails")
+  }
   {
     id: item.id,
     kind: item.kind,
@@ -144,6 +149,7 @@ fn item_diagnostics(
     facility: (summary.mean - item.minimum) / (item.maximum - item.minimum),
     full_credit_count: scores.filter(x => x == item.maximum).length(),
     corrected_r,
+    groups,
     alpha_without,
     flags,
     options: choice_diagnostics(item, form.rows, index, rest),

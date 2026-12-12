@@ -75,6 +75,7 @@ pub struct ItemStats {
   facility : Double
   full_credit_count : Int
   corrected_r : Double?
+  groups : TailGroups?
   alpha_without : Double?
   flags : Array[String]
   options : Array[OptionStats]
@@ -135,6 +136,16 @@ pub struct Summary {
   maximum : Double
   variance : Double?
   sd : Double?
+} derive(ToJson)
+
+pub struct TailGroups {
+  lower_cutoff : Double
+  upper_cutoff : Double
+  lower_count : Int
+  upper_count : Int
+  lower_facility : Double
+  upper_facility : Double
+  discrimination : Double
 } derive(ToJson)
 
 // Type aliases

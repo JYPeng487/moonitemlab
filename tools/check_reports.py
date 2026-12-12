@@ -50,6 +50,23 @@ def check_summary(report, values):
         near(report.get(key), f(values) if len(values) > 1 or key not in ("variance", "sd") else None)
 
 
+def check_groups(item, values, rest, low, high):
+    n = math.ceil(len(rest) * 27 / 100)
+    a, b = sorted(rest)[n-1], sorted(rest)[-n]
+    if a >= b:
+        assert item.get("groups") is None and "overlapping_tails" in item["flags"]
+        return
+    group = item["groups"]
+    lower = [x for x, r in zip(values, rest) if r <= a]
+    upper = [x for x, r in zip(values, rest) if r >= b]
+    assert group["lower_count"] == len(lower) and group["upper_count"] == len(upper)
+    near(group["lower_cutoff"], a)
+    near(group["upper_cutoff"], b)
+    near(group["lower_facility"], (stats.mean(lower) - low) / (high - low))
+    near(group["upper_facility"], (stats.mean(upper) - low) / (high - low))
+    near(group["discrimination"], (stats.mean(upper) - stats.mean(lower)) / (high - low))
+
+
 def check_stats(analysis, rows, binary=False):
     check_summary(analysis["total"], list(map(sum, rows)))
     rel = analysis["reliability"]
@@ -60,6 +77,8 @@ def check_stats(analysis, rows, binary=False):
         values = [row[j] for row in rows]
         remaining = [row[:j] + row[j+1:] for row in rows]
         check_summary(item["scores"], values)
+        low, high = {"scale": (1, 5), "score": (0, 5), "partial": (0, 4)}.get(item["kind"], (0, 1))
+        check_groups(item, values, list(map(sum, remaining)), low, high)
         near(item.get("corrected_r"), corr(values, list(map(sum, remaining))))
         near(item.get("alpha_without"), alpha(remaining))
 
