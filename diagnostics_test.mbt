@@ -20,6 +20,27 @@ test "a suspect key changes item-rest direction while facility stays fixed" {
 }
 
 ///|
+test "equal rest means give no key or distractor warnings in either row order" {
+  let spec =
+    #|{"items":[{"id":"q","type":"single","choices":["A","B"],"keys":["A"]},{"id":"rest","type":"score","max":4}]}
+  for
+    rows in [
+      "1,A,1\n2,A,3\n3,B,0\n4,B,1\n5,B,3\n6,B,4", "6,B,4\n5,B,3\n4,B,1\n3,B,0\n2,A,3\n1,A,1",
+      "1,A,0.3\n2,B,0.2\n3,A,0\n4,B,0.1",
+    ] {
+    let report = @moonitemlab.analyze(spec, "id,q,rest\n" + rows)
+    let q = report.forms[0].overall.items[0]
+    assert_eq(q.corrected_r, Some(0.0))
+    assert_false(q.flags.contains("negative_item_rest"))
+    for option in q.options {
+      assert_eq(option.selection_rest_r, Some(0.0))
+      assert_true(option.flags.is_empty())
+    }
+    assert_false(report.review().contains("negative_item_rest"))
+  }
+}
+
+///|
 test "comparison follows the requested baseline, not input or column order" {
   let spec =
     #|{"items":[{"id":"q","type":"single","choices":["A","B"],"keys_by_form":{"X":["A"],"Y":["B"]}},{"id":"s","type":"binary"}]}

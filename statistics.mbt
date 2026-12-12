@@ -87,15 +87,25 @@ fn correlation(x : Array[Double], y : Array[Double]) -> Double? {
   let mut xx = 0.0
   let mut yy = 0.0
   let mut xy = 0.0
+  let mut correction = 0.0
   for i, a in x {
     let dx = a - xm
     let dy = y[i] - ym
     xx += dx * dx
     yy += dy * dy
-    xy += dx * dy
+    // Centered products of opposite signs often cancel. Compensate for
+    // rounding so that the order of responses has less effect on the sign.
+    let term = dx * dy - correction
+    let next = xy + term
+    correction = next - xy - term
+    xy = next
   }
   guard xx > 0.0 && yy > 0.0 else { return None }
   let r = xy / (xx.sqrt() * yy.sqrt())
+  // A residue at numerical zero must not trigger a directional review flag.
+  if r.abs() <= 1.0e-14 {
+    return Some(0.0)
+  }
   Some(if r > 1.0 { 1.0 } else if r < -1.0 { -1.0 } else { r })
 }
 

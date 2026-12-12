@@ -149,6 +149,36 @@ def scenarios(tmp):
     assert "r9" not in json.dumps(survey)
 
 
+def check_neutral_options(tmp):
+    # Equal rest means imply zero point-biserial correlation. Check the signs
+    # and the human-readable review, as a tolerance on r alone hides bad flags.
+    spec, data = tmp / "neutral.json", tmp / "neutral.csv"
+    spec.write_text(json.dumps({"items": [
+        {"id": "q", "type": "single", "choices": ["A", "B"], "keys": ["A"]},
+        {"id": "rest", "type": "score", "max": 5}]}))
+    for picks, scores in [("AABBBB", [1, 3, 0, 1, 3, 4]), ("ABAB", [0.3, 0.2, 0, 0.1])]:
+        rows = list(zip(picks, scores))
+        for order in (rows, list(reversed(rows))):
+            data.write_text("id,q,rest\n" + "\n".join(
+                f"{i},{pick},{score}" for i, (pick, score) in enumerate(order)))
+            report = cli("analyze", spec, data)["forms"][0]["overall"]
+            item = report["items"][0]
+            assert item["corrected_r"] == 0 and "negative_item_rest" not in item["flags"]
+            for opt in item["options"]:
+                assert opt["selection_rest_r"] == 0 and opt["flags"] == []
+            review = subprocess.check_output(["node", CLI, "review", spec, data], encoding="utf-8")
+            for flag in ("negative_item_rest", "negative_key_correlation", "positive_distractor_correlation"):
+                assert flag not in review
+    # A small, genuine change in one response must still have a direction.
+    for score in (2.9999999, 3.0000001):
+        data.write_text(f"id,q,rest\n1,A,1\n2,A,{score}\n3,B,0\n4,B,1\n5,B,3\n6,B,4")
+        item = cli("analyze", spec, data)["forms"][0]["overall"]["items"][0]
+        ref = stats.correlation([1, 1, 0, 0, 0, 0], [1, score, 0, 1, 3, 4])
+        near(item["corrected_r"], ref)
+        assert ("negative_item_rest" in item["flags"]) == (ref < 0)
+        assert ("positive_distractor_correlation" in item["options"][1]["flags"]) == (ref < 0)
+
+
 def differential(tmp):
     rng = random.Random(1212)
     spec, data = tmp / "generated.json", tmp / "generated.csv"
@@ -181,5 +211,6 @@ def differential(tmp):
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as folder:
         scenarios(Path(folder))
+        check_neutral_options(Path(folder))
         differential(Path(folder))
-    print("PASS: 3 workflows, edited key, form contrasts, 5 independent binary matrices and invalid inputs.")
+    print("PASS: 3 workflows, edited key, neutral options, form contrasts, 5 independent binary matrices and invalid inputs.")
