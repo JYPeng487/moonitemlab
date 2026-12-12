@@ -1,0 +1,39 @@
+name: Item analysis checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install the official MoonBit toolchain
+        run: |
+          curl --retry 3 -fsSL https://cli.moonbitlang.com/install/unix.sh -o "$RUNNER_TEMP/moon-install.sh"
+          bash "$RUNNER_TEMP/moon-install.sh"
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Check, test and build
+        run: |
+          moon version --all
+          moon check --target js
+          moon test --target js
+          moon build --target js
+      - name: Re-score cases and check the full CLI output
+        run: python3 tools/check_reports.py
+      - name: Install reference packages in the disposable runner
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends r-base-core r-cran-psych r-cran-jsonlite
+          cd "$RUNNER_TEMP"
+          curl --retry 3 -fsSLO https://cran.r-project.org/src/contrib/CTT_2.3.4.tar.gz || curl --retry 3 -fsSLO https://cran.r-project.org/src/contrib/Archive/CTT/CTT_2.3.4.tar.gz
+          echo "134dd908c7b788aa700a77806191049aac428c1833dbf1e4a92ad939a2553dda  CTT_2.3.4.tar.gz" | sha256sum --check
+          mkdir r-library
+          /usr/bin/R CMD INSTALL --library="$RUNNER_TEMP/r-library" CTT_2.3.4.tar.gz
+      - name: Compare with CTT and psych
+        run: R_LIBS_USER="$RUNNER_TEMP/r-library" /usr/bin/Rscript --vanilla tools/check_reference.R
