@@ -104,6 +104,7 @@ pub struct Report {
   forms : Array[FormReport]
 } derive(ToJson)
 pub fn Report::compare(Self, String) -> Array[Contrast] raise
+pub fn Report::review(Self) -> String
 
 pub struct Response {
   points : Double

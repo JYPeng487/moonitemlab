@@ -106,6 +106,10 @@ def example(name, matrices):
 
 
 def scenarios(tmp):
+    text = subprocess.check_output(
+        ["node", CLI, "review", EXAMPLES / "exam.json", EXAMPLES / "exam.csv"], encoding="utf-8")
+    assert "negative_item_rest" in text and "never_selected" in text and "6 of 6" in text
+    assert "s1," not in text and "upper n=3, lower n=3" in text
     _, exam = example("exam", [EXAM])
     question = exam["forms"][0]["overall"]["items"][0]
     near(question["facility"], 0.5)

@@ -21,26 +21,28 @@ fn read_file(path : String) -> String raise {
 }
 
 ///|
-fn command(args : ArrayView[String]) -> Json raise {
+fn command(args : ArrayView[String]) -> String raise {
   match args {
     ["score", spec, data] =>
-      Json(@lab.parse_design(read_file(spec)).score_csv(read_file(data)))
+      Json(@lab.parse_design(read_file(spec)).score_csv(read_file(data))).stringify()
     ["analyze", spec, data] =>
-      Json(@lab.analyze(read_file(spec), read_file(data)))
+      Json(@lab.analyze(read_file(spec), read_file(data))).stringify()
+    ["review", spec, data] =>
+      @lab.analyze(read_file(spec), read_file(data)).review()
     ["compare", spec, data, reference] => {
       let report = @lab.analyze(read_file(spec), read_file(data))
-      Json(report.compare(reference))
+      Json(report.compare(reference)).stringify()
     }
     _ =>
       fail(
-        "usage: (score|analyze) DESIGN.json RESPONSES.csv | compare DESIGN.json RESPONSES.csv REFERENCE_FORM",
+        "usage: (score|analyze|review) DESIGN.json RESPONSES.csv | compare DESIGN.json RESPONSES.csv REFERENCE_FORM",
       )
   }
 }
 
 ///|
 fn main {
-  println(command(@env.args()[2:]).stringify()) catch {
+  println(command(@env.args()[2:])) catch {
     error => {
       let diagnostic : Json = { "error": Json(error.to_string()) }
       println(diagnostic.stringify())
