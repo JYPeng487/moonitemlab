@@ -21,3 +21,12 @@ test "undefined reliability is explicit" {
   assert_eq(constant.alpha_reason, Some("constant_total"))
   assert_eq(constant.kr20_reason, Some("requires_binary_items"))
 }
+
+///|
+test "equivalent fractional totals have no reliability denominator" {
+  let result = @moonitemlab.consistency([[0.1, 0.3, 0.0], [0.2, 0.0, 0.3]])
+  assert_eq(result.alpha_reason, Some("constant_total"))
+  assert_eq(result.alpha, None)
+  let near = @moonitemlab.consistency([[0.1, 0.3, 0.0], [0.2, 0.0, 0.30001]])
+  assert_true(near.alpha is Some(_))
+}

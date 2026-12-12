@@ -20,18 +20,18 @@ fn tail_groups(
   let order = rest.copy()
   order.sort()
   let n = order.length()
-  let size = (n.to_double() * 0.27).ceil().to_int()
+  let size = n / 100 * 27 + (n % 100 * 27 + 99) / 100
   let low = order[size - 1]
   let high = order[n - size]
-  guard low < high else { return None }
+  guard !tied(low, high) else { return None }
   let lower = []
   let upper = []
   let range = item.maximum - item.minimum
   for i, value in rest {
     let fraction = (scores[i] - item.minimum) / range
-    if value <= low {
+    if value <= low || tied(value, low) {
       lower.push(fraction)
-    } else if value >= high {
+    } else if value >= high || tied(value, high) {
       upper.push(fraction)
     }
   }

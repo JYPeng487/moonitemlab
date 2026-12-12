@@ -170,6 +170,12 @@ def differential(tmp):
     spec.write_text('{"items":[{"id":"q","type":"single","choices":["A","B"],"keys_by_form":{"X":["A"]}}]}')
     data.write_text("id,form,q\n1,Y,A\n")
     cli("score", spec, data, failure=True)
+    spec.write_text('{"items":[{"id":"x","type":"score"},{"id":"y","type":"score"}]}')
+    data.write_text("id,x,y\na,0.1,0.2\nb,0.3,0\nc,0,0.3")
+    block = cli("analyze", spec, data)["forms"][0]["overall"]
+    assert block["total"]["variance"] == 0
+    assert block["reliability"].get("alpha") is None
+    assert block["reliability"]["alpha_reason"] == "constant_total"
 
 
 if __name__ == "__main__":

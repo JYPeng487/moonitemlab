@@ -101,6 +101,7 @@ fn omit_column(
     }
     sum_ss += centered_sum(column, average(column))
   }
+  normalize_constant_total(rest)
   (rest, sum_ss)
 }
 
@@ -191,6 +192,7 @@ fn analyze_subset(
       totals[j] += value
     }
   }
+  normalize_constant_total(totals)
   let items = Array::makei(indices.length(), i => {
     let index = indices[i]
     item_diagnostics(design.items[index], form, index, columns, i)

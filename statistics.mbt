@@ -1,4 +1,32 @@
 ///|
+/// Round-off in sums such as 0.1 + 0.2 must not create a new rank or a
+/// nonzero variance relative to an equivalent total entered as 0.3.
+fn tied(a : Double, b : Double) -> Bool {
+  let scale = if a.abs() > b.abs() { a.abs() } else { b.abs() }
+  (a - b).abs() <= 1.0e-14 * (1.0 + scale)
+}
+
+///|
+fn normalize_constant_total(values : Array[Double]) -> Unit {
+  let mut low = values[0]
+  let mut high = low
+  for v in values {
+    if v < low {
+      low = v
+    }
+    if v > high {
+      high = v
+    }
+  }
+  if low != high && tied(low, high) {
+    let common = average(values)
+    for i = 0; i < values.length(); i = i + 1 {
+      values[i] = common
+    }
+  }
+}
+
+///|
 /// Empirical distribution. Variance and SD use the sample denominator n-1.
 pub struct Summary {
   count : Int32
@@ -157,5 +185,6 @@ pub fn consistency(
       sums[i] += value
     }
   }
+  normalize_constant_total(sums)
   reliability(columns, sums, binary)
 }
