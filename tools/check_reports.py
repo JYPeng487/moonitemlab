@@ -149,6 +149,52 @@ def scenarios(tmp):
     assert "r9" not in json.dumps(survey)
 
 
+def combined_forms(tmp):
+    """Two keys and subscales, partial credit and a dropped record in one export."""
+    spec, data = tmp / "combined.json", tmp / "combined.csv"
+    spec.write_text(json.dumps({"missing": "drop", "items": [
+        {"id": "q", "type": "single", "choices": ["A", "B"],
+         "keys_by_form": {"L": ["A"], "R": ["B"]}, "section": "task"},
+        {"id": "part", "type": "partial", "choices": list("abcde"),
+         "keys": ["a", "b"], "max": 6, "section": "task"},
+        {"id": "s", "type": "scale", "min": 1, "max": 5, "reverse": True, "section": "survey"},
+        {"id": "b", "type": "binary", "section": "survey"},
+        {"id": "essay", "type": "score", "max": 5}]}))
+    cells = [
+        ["s", "part", "id", "form", "q", "b", "essay"],
+        [1, "b|a", "u,1", "L", "A", 1, 0.5], [2, "a|c", "u,1", "R", "A", 0, 1.25],
+        [4, "a|c|b", "2\nhi", "L", "B", 1, 3], [5, "a|b", "X", "R", "B", 1, 2.5],
+        [2, "c|b|a", "Z", "R", "B", 0, 0], [3, "c", "K", "L", "B", 0, 1],
+        ["", "a|b", "V", "L", "B", 1, 1]]
+    with data.open("w", encoding="utf-8-sig", newline="") as f:
+        csv.writer(f).writerows(cells)
+    tables = cli("score", spec, data)["forms"]
+    reports = cli("analyze", spec, data)["forms"]
+    expected = [[[1, 6, 5, 1, 0.5], [0, 4, 2, 1, 3], [0, 0, 3, 0, 1]],
+                [[0, 1, 4, 0, 1.25], [1, 6, 1, 1, 2.5], [1, 4, 4, 0, 0]]]
+    assert [r["form"] for r in reports] == ["L", "R"]
+    assert tables[0]["excluded"] == ["V"] and tables[1]["excluded"] == []
+    for i, (table, report, matrix) in enumerate(zip(tables, reports, expected, strict=True)):
+        for row, points in zip(table["rows"], matrix, strict=True):
+            for cell, value in zip(row["responses"], points, strict=True):
+                near(cell["points"], value)
+            near(row["total"], sum(points))
+        assert report["overall"]["items"][0]["options"][i]["keyed"]
+        assert [s["name"] for s in report["sections"]] == ["task", "survey"]
+        for block, subset in zip([report["overall"], *report["sections"]],
+                                 [slice(None), slice(0, 2), slice(2, 4)]):
+            rows = [row[subset] for row in matrix]
+            near(block["reliability"].get("alpha"), alpha(rows))
+            for j, item in enumerate(block["items"]):
+                near(item.get("corrected_r"), corr([r[j] for r in rows],
+                                                   [sum(r[:j] + r[j+1:]) for r in rows]))
+    # An invalid binary answer still has to be reported on an excluded row.
+    cells[-1][5] = 2
+    with data.open("w", encoding="utf-8", newline="") as f:
+        csv.writer(f).writerows(cells)
+    cli("analyze", spec, data, failure=True)
+
+
 def check_neutral_options(tmp):
     # Equal rest means imply zero point-biserial correlation. Check the signs
     # and the human-readable review, as a tolerance on r alone hides bad flags.
@@ -211,6 +257,7 @@ def differential(tmp):
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as folder:
         scenarios(Path(folder))
+        combined_forms(Path(folder))
         check_neutral_options(Path(folder))
         differential(Path(folder))
     print("PASS: 3 workflows, edited key, neutral options, form contrasts, 5 independent binary matrices and invalid inputs.")
