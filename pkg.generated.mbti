@@ -1,0 +1,142 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "JYPeng487/moonitemlab"
+
+// Values
+pub fn analyze(String, String) -> Report raise
+
+pub fn consistency(Array[Array[Double]], binary? : Bool) -> Reliability raise
+
+pub fn parse_csv(String) -> Array[Array[String]] raise
+
+pub fn parse_design(String) -> Design raise
+
+// Errors
+
+// Types and methods
+pub struct Analysis {
+  name : String
+  total : Summary
+  reliability : Reliability
+  items : Array[ItemStats]
+} derive(ToJson)
+
+pub struct Contrast {
+  reference : String
+  comparison : String
+  reference_count : Int
+  comparison_count : Int
+  total_mean_delta : Double
+  items : Array[ItemContrast]
+} derive(ToJson)
+
+pub struct Design {
+  missing : String
+  items : Array[Item]
+}
+pub fn Design::for_form(Self, String) -> Self raise
+pub fn Design::score_csv(Self, String) -> ScoreTable raise
+
+pub struct FormReport {
+  form : String
+  submitted : Int
+  retained : Int
+  excluded : Int
+  overall : Analysis
+  sections : Array[Analysis]
+} derive(ToJson)
+
+pub struct Item {
+  id : String
+  kind : String
+  section : String
+  choices : Array[String]
+  keys : Array[String]
+  keys_by_form : Map[String, Array[String]]
+  minimum : Double
+  maximum : Double
+  reverse : Bool
+}
+pub fn Item::score(Self, String) -> Response raise
+
+pub struct ItemContrast {
+  id : String
+  reference_facility : Double
+  comparison_facility : Double
+  facility_delta : Double
+  corrected_r_delta : Double?
+} derive(ToJson)
+
+pub struct ItemStats {
+  id : String
+  kind : String
+  section : String
+  submitted_blanks : Int
+  scores : Summary
+  facility : Double
+  full_credit_count : Int
+  corrected_r : Double?
+  alpha_without : Double?
+  flags : Array[String]
+  options : Array[OptionStats]
+} derive(ToJson)
+
+pub struct OptionStats {
+  label : String
+  keyed : Bool
+  selected : Int
+  proportion : Double
+  selected_rest_mean : Double?
+  other_rest_mean : Double?
+  selection_rest_r : Double?
+  flags : Array[String]
+} derive(ToJson)
+
+pub struct Reliability {
+  alpha : Double?
+  kr20 : Double?
+  alpha_reason : String?
+  kr20_reason : String?
+} derive(ToJson)
+
+pub struct Report {
+  missing : String
+  forms : Array[FormReport]
+} derive(ToJson)
+pub fn Report::compare(Self, String) -> Array[Contrast] raise
+
+pub struct Response {
+  points : Double
+  selected : Array[String]
+  blank : Bool
+} derive(ToJson)
+
+pub struct ScoreTable {
+  item_ids : Array[String]
+  forms : Array[ScoredForm]
+} derive(ToJson)
+
+pub struct ScoredForm {
+  name : String
+  rows : Array[ScoredRow]
+  excluded : Array[String]
+  blanks : Array[Int]
+} derive(ToJson)
+
+pub struct ScoredRow {
+  id : String
+  responses : Array[Response]
+  total : Double
+} derive(ToJson)
+
+pub struct Summary {
+  count : Int
+  mean : Double
+  minimum : Double
+  maximum : Double
+  variance : Double?
+  sd : Double?
+} derive(ToJson)
+
+// Type aliases
+
+// Traits

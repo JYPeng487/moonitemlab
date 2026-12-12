@@ -22,16 +22,19 @@ fn read_file(path : String) -> String raise {
 
 ///|
 fn command(args : ArrayView[String]) -> Json raise {
-  guard args is [mode, design_path, csv_path] &&
-    (mode == "score" || mode == "analyze") else {
-    fail("usage: moonitemlab (score|analyze) DESIGN.json RESPONSES.csv")
-  }
-  let spec = read_file(design_path)
-  let csv = read_file(csv_path)
-  if mode == "score" {
-    Json(@lab.parse_design(spec).score_csv(csv))
-  } else {
-    Json(@lab.analyze(spec, csv))
+  match args {
+    ["score", spec, data] =>
+      Json(@lab.parse_design(read_file(spec)).score_csv(read_file(data)))
+    ["analyze", spec, data] =>
+      Json(@lab.analyze(read_file(spec), read_file(data)))
+    ["compare", spec, data, reference] => {
+      let report = @lab.analyze(read_file(spec), read_file(data))
+      Json(report.compare(reference))
+    }
+    _ =>
+      fail(
+        "usage: (score|analyze) DESIGN.json RESPONSES.csv | compare DESIGN.json RESPONSES.csv REFERENCE_FORM",
+      )
   }
 }
 

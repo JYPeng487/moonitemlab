@@ -12,7 +12,7 @@ fn numeric_response(item : Item, raw : String) -> Double raise {
   let value = @json.parse(raw) catch {
     _ => fail(item.id + ": expected a decimal number")
   }
-  guard value is Number(n) && n >= item.minimum && n <= item.maximum else {
+  guard value is Number(n, ..) && n >= item.minimum && n <= item.maximum else {
     fail(item.id + ": score outside the allowed range")
   }
   guard (item.kind != "scale" && item.kind != "binary") || n.floor() == n else {

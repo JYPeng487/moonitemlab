@@ -64,7 +64,7 @@ fn labels(obj : Map[String, Json], field : String) -> Array[String] raise {
 
 ///|
 fn bound(obj : Map[String, Json], name : String) -> Double raise {
-  guard required(obj, name) is Number(n) && n.abs() <= 1.0e9 else {
+  guard required(obj, name) is Number(n, ..) && n.abs() <= 1.0e9 else {
     fail(name + " must be a finite number within ±1e9")
   }
   n
