@@ -1,0 +1,9 @@
+import {
+  "JYPeng487/moonitemlab" @lab,
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "js"

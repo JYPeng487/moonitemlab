@@ -1,0 +1,7 @@
+id,key_check,q2,q3,q4
+s1,A,N,N,N
+s2,A,Y,N,N
+s3,A,N,Y,N
+s4,B,Y,Y,N
+s5,B,N,Y,Y
+s6,B,Y,Y,Y
