@@ -31,7 +31,7 @@ moon run cmd/moonitemlab --target js -- analyze examples/survey.json examples/su
 
 ## Library consumer
 
-In a new MoonBit project, run `moon add JYPeng487/moonitemlab@0.1.0`. Use this `moon.pkg` for an executable:
+In a new MoonBit project, run `moon add JYPeng487/moonitemlab@0.1.1`. Use this `moon.pkg` for an executable:
 
 ```moonbit
 import {
@@ -59,7 +59,7 @@ fn main {
 
 `parse_design` validates a design. Use `design.score_csv` for respondent scores, `design.for_form(name)` to bind answer keys before scoring one cell, and `analyze` for cohort statistics. Call `report.review()` for a text summary or `report.compare("blue")` for signed differences. For a pre-scored column-major matrix use `consistency(columns, binary=true)` for alpha and KR-20. See [the generated public API](pkg.generated.mbti).
 
-## Data contract for 0.1.0
+## Data contract for 0.1.1
 
 The JSON design has a nonempty `items` array and optional `missing`. Use unique JSON member names. Each item has a unique `id`, a `type`, and optionally a `section`. A section uses only its own items for totals, reliability and corrected correlations. All items also contribute to the overall report. Unknown fields fail validation.
 
@@ -83,6 +83,8 @@ Use comma-separated UTF-8 with an `id` column, optional `form` and one column pe
 Blank counts cover submissions before exclusion. All item and option proportions use retained rows. The score export preserves selected labels in design order, blank flags and excluded IDs. Aggregate outputs omit respondent IDs.
 
 ## Statistical definitions
+
+Version 0.1.1 fixes a review error in 0.1.0. If A voters scored 1 and 3 on the remaining questions and B voters scored 0, 1, 3 and 4, both groups averaged 2. A rounding residue could trigger a negative-key warning. Correlations with absolute value at most 1e−14 now report zero. The tests also check reversed row order, decimal scores and small genuine differences.
 
 * Facility is (mean − minimum possible)/(maximum possible − minimum possible). The score summary uses sample variance and SD. The corrected correlation is Pearson's r between item points and the sum on all other items in the same analysis. For binary items this is the corrected point-biserial correlation.
 * Rank by that remaining score. Take the lowest and highest ceil(27% of n), include all cutoff ties, and show the actual group sizes. Discrimination is upper minus lower facility. Overlapping groups are omitted and flagged. To absorb decimal round-off, totals differing by at most 1e−14 × (1 + maximum absolute magnitude) are treated as tied at cutoffs and when detecting a constant total.
