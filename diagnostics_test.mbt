@@ -95,3 +95,14 @@ test "incorrect design and invalid observed data fail before analysis" {
     assert_true(rejected)
   }
 }
+
+///|
+test "small item-rest differences survive a large omitted item" {
+  let design =
+    #|{"items":[{"id":"big","type":"score","max":1000000000},{"id":"tiny","type":"score","max":1}]}
+  let report = @moonitemlab.analyze(
+    design, "id,big,tiny\nx,999999998,0.000000001\ny,999999999,0.000000002\nz,1000000000,0.000000003",
+  )
+  let item = report.forms[0].overall.items[0]
+  assert_true((item.corrected_r.unwrap() - 1.0).abs() < 1.0e-12)
+}

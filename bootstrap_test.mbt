@@ -44,3 +44,39 @@ test "a resample with constant total is withheld without dropping other measures
   }
   assert_true(rejected)
 }
+
+///|
+test "a replayed draw agrees with its individually scored rows" {
+  let spec =
+    #|{"items":[{"id":"q","type":"single","choices":["A","B"],"keys":["A"]},{"id":"r","type":"binary"}]}
+  let revised = spec.replace(old="\"keys\":[\"A\"]", new="\"keys\":[\"B\"]")
+  let csv = "id,q,r\nx,B,0\ny,A,0\nz,A,1"
+  // Manually enumerated totals, dichotomous facilities and paired mean changes.
+  let indices = [[0, 1, 2], [0, 2, 2], [2, 2, 2], [1, 0, 0]]
+  let means = [1.0, 4.0 / 3.0, 2.0, 1.0 / 3.0]
+  let diffs = [-1.0 / 3.0, -1.0 / 3.0, -1.0, 1.0 / 3.0]
+  let facilities = [2.0 / 3.0, 2.0 / 3.0, 1.0, 1.0 / 3.0]
+  for i, sample in indices {
+    let row = @moonitemlab.bootstrap(
+      spec,
+      csv,
+      indices=[sample],
+      revision=revised,
+    )
+    assert_true((row.mean.low.unwrap() - means[i]).abs() < 1.0e-12)
+    assert_true(
+      (row.mean_delta.unwrap().high.unwrap() - diffs[i]).abs() < 1.0e-12,
+    )
+    assert_true(
+      (row.facility["q"].low.unwrap() - facilities[i]).abs() < 1.0e-12,
+    )
+  }
+  let boundary = Array::make(10, [0, 1, 2])
+  boundary[0] = [0, 0, 0]
+  let band = @moonitemlab.bootstrap(spec, csv, indices=boundary)
+  assert_eq(band.alpha.valid, 9)
+  assert_true(band.alpha.low is Some(_))
+  boundary[1] = [1, 1, 1]
+  let below = @moonitemlab.bootstrap(spec, csv, indices=boundary)
+  assert_eq(below.alpha.status, "insufficient_valid_draws")
+}

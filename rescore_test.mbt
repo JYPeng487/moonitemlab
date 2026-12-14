@@ -44,3 +44,14 @@ test "a different scale is not a new key" {
   }
   assert_true(rejected)
 }
+
+///|
+test "fractional credits can balance exactly even with reordered columns" {
+  let design =
+    #|{"items":[{"id":"a","type":"single","choices":["A","B"],"keys":["A"],"max":0.1},{"id":"b","type":"single","choices":["A","B"],"keys":["A"],"max":0.2},{"id":"c","type":"single","choices":["A","B"],"keys":["A"],"max":0.3}]}
+  let new = design.split("\"keys\":[\"A\"]").to_array().join("\"keys\":[\"B\"]")
+  let form = @moonitemlab.rescore(design, new, "id,c,b,a\n1,B,A,A").forms[0]
+  assert_eq(form.rows[0].delta, 0.0)
+  assert_eq(form.summary.unchanged, 1)
+  assert_eq(form.rows[0].changes.length(), 3)
+}
