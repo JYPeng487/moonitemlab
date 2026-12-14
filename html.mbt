@@ -1,4 +1,33 @@
 ///|
+fn signals_text(flags : Array[String]) -> String {
+  flags
+  .map(flag => {
+    match flag {
+      "negative_item_rest" => "与余分负相关"
+      "negative_key_correlation" => "答案与余分负相关"
+      "positive_distractor_correlation" => "干扰项与余分正相关"
+      "never_selected" => "无人选择"
+      "constant_item" => "该题同分"
+      "constant_rest" => "余分相同"
+      "no_other_items" => "没有其余题"
+      "one_record" => "仅有一份"
+      "overlapping_tails" => "高低组重叠"
+      _ => flag
+    }
+  })
+  .join(" · ")
+}
+
+///|
+fn missing_text(policy : String) -> String {
+  match policy {
+    "drop" => "排除整份"
+    "zero" => "计零分"
+    _ => "拒绝漏答"
+  }
+}
+
+///|
 fn escape_html(value : String) -> String {
   let out = StringBuilder()
   for ch in value {
@@ -146,7 +175,7 @@ fn report_analysis(
     if whole && intervals is Some(bands) {
       row.push(range_text(bands.facility[item.id]))
     }
-    row.push(item.flags.join(" · "))
+    row.push(signals_text(item.flags))
     cells(out, row)
   }
   table_end(out)
@@ -170,7 +199,7 @@ fn report_analysis(
           percentage(opt.proportion),
           shown(opt.selected_rest_mean),
           shown(opt.selection_rest_r),
-          opt.flags.join(" · "),
+          signals_text(opt.flags),
         ])
       }
     }
@@ -354,16 +383,16 @@ pub fn Study::html(study : Study) -> String {
       #|h1{font-size:clamp(24px,4vw,36px);letter-spacing:.01em;margin:6px 0}h2,h3{margin:0;line-height:1.4;overflow-wrap:anywhere}
       #|h2{font-size:23px}h3{font-size:17px;margin:24px 0 8px}p{margin:.5em 0;overflow-wrap:anywhere}
       #|section{background:#fff;border:1px solid #dde6e4}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0 0}
-      #|.stat{border-left:2px solid #40bca2;padding:0 12px}.stat span{opacity:.86;font-size:13px}.stat b{display:block;font-size:25px;overflow-wrap:anywhere}
+      #|.stat{min-width:0;border-left:2px solid #40bca2;padding:0 12px}.stat span{opacity:.86;font-size:13px}.stat b{display:block;font-size:25px;overflow-wrap:anywhere}
       #|.scroll{overflow-x:auto;margin:12px 0}table{width:100%;border-collapse:collapse;font-size:14px}
       #|th,td{text-align:right;padding:10px;border-bottom:1px solid #e5ecec;min-width:5em;max-width:20em;overflow-wrap:anywhere}
       #|th{background:#edf4f3;color:#375e62;font-size:13px}th:first-child,td:first-child{text-align:left;font-weight:600}
       #|tbody tr:nth-child(even){background:#f9fbfa}.note,footer{color:#45616b;font-size:14px}
       #|.impact{border:1px solid #b8e5da;background:#f2fbf8;padding:16px 20px;border-radius:10px;margin:18px 0}.impact h3{margin:0}.impact b{color:#065d54}
       #|.warning{color:#8c4a04}.signal{color:#963d0b;font-weight:600}footer{padding:0 10px 20px}
-      #|@media(max-width:650px){main{padding:10px}header,section{padding:18px 14px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}table{min-width:630px}.stat b{font-size:21px}}
+      #|@media(max-width:650px){main{padding:10px}.scroll{border-right:2px solid #b8e5da}.scroll:before{content:"横向滑动查看完整表格";font-size:12px;color:#45616b}header,section{padding:18px 14px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}table{min-width:630px}.stat b{font-size:21px}}
       #|@media print{@page{size:A4 landscape;margin:12mm}body,header,section,main{background:white;color:black;margin:0;padding:0}header,section{padding:8px;border:none}
-      #|header p,small{color:#123}h2,h3,thead{break-after:avoid}tr,.stats{break-inside:avoid}.scroll{overflow:visible}table{table-layout:fixed;min-width:0;font-size:9pt}th,td{min-width:0;padding:4px;font-size:9pt}thead{display:table-header-group}}
+      #|header p,small{color:#123}.impact{break-inside:avoid}.impact h3{margin:0}h3{margin-top:12px}h2,h3,thead{break-after:avoid}tr,.stats{break-inside:avoid}.scroll{overflow:visible}table{table-layout:fixed;min-width:0;font-size:9pt}th,td{min-width:0;padding:4px;font-size:9pt}thead{display:table-header-group}}
       #|</style></head><body><main><header><small>MOONITEMLAB　/　REVIEW</small><h1>答卷质量分析</h1>
     ),
   )
@@ -396,7 +425,7 @@ pub fn Study::html(study : Study) -> String {
     "<p>规则 " +
     escape_html(label) +
     "　·　漏答策略 " +
-    escape_html(study.missing) +
+    missing_text(study.missing) +
     "</p><div class=\"stats\">",
   )
   out.write_string(
