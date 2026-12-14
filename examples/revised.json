@@ -1,0 +1,8 @@
+{
+  "items": [
+    {"id":"key_check","type":"single","choices":["A","B","C"],"keys":["B"]},
+    {"id":"q2","type":"single","choices":["Y","N"],"keys":["Y"]},
+    {"id":"q3","type":"single","choices":["Y","N"],"keys":["Y"]},
+    {"id":"q4","type":"single","choices":["Y","N"],"keys":["Y"]}
+  ]
+}

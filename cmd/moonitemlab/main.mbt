@@ -23,6 +23,8 @@ fn read_file(path : String) -> String raise {
 ///|
 fn command(args : ArrayView[String]) -> String raise {
   match args {
+    ["rescore", spec, revised, data] =>
+      Json(@lab.rescore(read_file(spec), read_file(revised), read_file(data))).stringify()
     ["score", spec, data] =>
       Json(@lab.parse_design(read_file(spec)).score_csv(read_file(data))).stringify()
     ["analyze", spec, data] =>
@@ -35,7 +37,7 @@ fn command(args : ArrayView[String]) -> String raise {
     }
     _ =>
       fail(
-        "usage: (score|analyze|review) DESIGN.json RESPONSES.csv | compare DESIGN.json RESPONSES.csv REFERENCE_FORM",
+        "usage: rescore DESIGN.json REVISED.json RESPONSES.csv | (score|analyze|review) DESIGN.json RESPONSES.csv | compare DESIGN.json RESPONSES.csv REFERENCE_FORM",
       )
   }
 }

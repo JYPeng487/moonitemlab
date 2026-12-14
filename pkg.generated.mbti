@@ -10,6 +10,8 @@ pub fn parse_csv(String) -> Array[Array[String]] raise
 
 pub fn parse_design(String) -> Design raise
 
+pub fn rescore(String, String, String) -> Rescoring raise
+
 // Errors
 
 // Types and methods
@@ -18,6 +20,18 @@ pub struct Analysis {
   total : Summary
   reliability : Reliability
   items : Array[ItemStats]
+} derive(ToJson)
+
+pub struct ChangeSummary {
+  keys : Array[KeyChange]
+  retained : Int
+  excluded : Int
+  gained : Int
+  lost : Int
+  unchanged : Int
+  mean_before : Double
+  mean_after : Double
+  mean_delta : Double
 } derive(ToJson)
 
 pub struct Contrast {
@@ -35,6 +49,11 @@ pub struct Design {
 }
 pub fn Design::for_form(Self, String) -> Self raise
 pub fn Design::score_csv(Self, String) -> ScoreTable raise
+
+pub struct Exclusion {
+  id : String
+  blanks : Array[String]
+} derive(ToJson)
 
 pub struct FormReport {
   form : String
@@ -81,6 +100,19 @@ pub struct ItemStats {
   options : Array[OptionStats]
 } derive(ToJson)
 
+pub struct KeyChange {
+  item : String
+  before : Array[String]
+  after : Array[String]
+} derive(ToJson)
+
+pub struct MarkChange {
+  item : String
+  before : Double
+  after : Double
+  delta : Double
+} derive(ToJson)
+
 pub struct OptionStats {
   label : String
   keyed : Bool
@@ -90,6 +122,14 @@ pub struct OptionStats {
   other_rest_mean : Double?
   selection_rest_r : Double?
   flags : Array[String]
+} derive(ToJson)
+
+pub struct PersonChange {
+  id : String
+  before : Double
+  after : Double
+  delta : Double
+  changes : Array[MarkChange]
 } derive(ToJson)
 
 pub struct Reliability {
@@ -105,6 +145,17 @@ pub struct Report {
 } derive(ToJson)
 pub fn Report::compare(Self, String) -> Array[Contrast] raise
 pub fn Report::review(Self) -> String
+
+pub struct RescoredForm {
+  form : String
+  summary : ChangeSummary
+  rows : Array[PersonChange]
+  excluded : Array[Exclusion]
+} derive(ToJson)
+
+pub struct Rescoring {
+  forms : Array[RescoredForm]
+} derive(ToJson)
 
 pub struct Response {
   points : Double
