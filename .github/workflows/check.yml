@@ -4,6 +4,10 @@ permissions:
   contents: read
 jobs:
   verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        toolchain: ["latest", "1.0.0-rc2+ca74ebe6d"]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -12,21 +16,31 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: '24.14.0'
       - name: Install the official MoonBit toolchain
         run: |
           curl --retry 3 -fsSL https://cli.moonbitlang.com/install/unix.sh -o "$RUNNER_TEMP/moon-install.sh"
-          bash "$RUNNER_TEMP/moon-install.sh"
+          bash "$RUNNER_TEMP/moon-install.sh" "${{ matrix.toolchain }}"
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
       - name: Check, test and build
         run: |
+          node --version
+          command -v moon moonc
           moon version --all
+          grep version "$HOME/.moon/lib/core/moon.mod"
+          if [ "${{ matrix.toolchain }}" != latest ]; then
+            moon version --all | grep -F 'moonc v${{ matrix.toolchain }}'
+          fi
           moon check --target js
           moon test --target js
           moon build --target js
       - name: Re-score cases and check the full CLI output
-        run: python3 tools/check_reports.py
+        run: |
+          python3 tools/check_reports.py
+          python3 tools/check_study.py
+          python3 tools/benchmark.py --small --repeats 1
       - name: Install reference packages in the disposable runner
+        if: matrix.toolchain == 'latest'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends r-base-core r-cran-psych r-cran-jsonlite
@@ -36,4 +50,5 @@ jobs:
           mkdir r-library
           /usr/bin/R CMD INSTALL --library="$RUNNER_TEMP/r-library" CTT_2.3.4.tar.gz
       - name: Compare with CTT and psych
+        if: matrix.toolchain == 'latest'
         run: R_LIBS_USER="$RUNNER_TEMP/r-library" /usr/bin/Rscript --vanilla tools/check_reference.R
