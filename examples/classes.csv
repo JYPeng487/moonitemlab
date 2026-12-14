@@ -1,0 +1,9 @@
+id,form,variant,exact,parts,essay,class
+101,blue,A,C|B,A|C,4.5,甲班
+102,blue,B,B,A,3,甲班
+103,blue,A,B|C,A|B|C,2.5,乙班
+104,blue,A,,D,1,乙班
+201,gold,A,C|B,A|C,4.5,甲班
+202,gold,B,B,A,3,甲班
+203,gold,C,B|C,A|B|C,2.5,乙班
+204,gold,A,,D,1,乙班

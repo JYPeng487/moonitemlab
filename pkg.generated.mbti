@@ -14,6 +14,8 @@ pub fn parse_design(String) -> Design raise
 
 pub fn rescore(String, String, String) -> Rescoring raise
 
+pub fn study(String, String, String, revision? : String) -> Study raise
+
 // Errors
 
 // Types and methods
@@ -34,6 +36,29 @@ pub struct ChangeSummary {
   mean_before : Double
   mean_after : Double
   mean_delta : Double
+} derive(ToJson)
+
+pub struct Cohort {
+  form : String
+  group : String?
+  submitted : Int
+  retained : Int
+  excluded : Int
+  analysis : FormReport?
+  changes : ChangeSummary?
+  intervals : Intervals?
+} derive(ToJson)
+
+pub struct Comparison {
+  axis : String
+  within : String
+  reference : String
+  comparison : String
+  status : String
+  reference_count : Int
+  comparison_count : Int
+  total_mean_delta : Double?
+  items : Array[ItemContrast]
 } derive(ToJson)
 
 pub struct Contrast {
@@ -198,6 +223,13 @@ pub struct ScoredRow {
   id : String
   responses : Array[Response]
   total : Double
+} derive(ToJson)
+
+pub struct Study {
+  group_by : String?
+  missing : String
+  cohorts : Array[Cohort]
+  comparisons : Array[Comparison]
 } derive(ToJson)
 
 pub struct Summary {
