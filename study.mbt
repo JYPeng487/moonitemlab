@@ -8,6 +8,7 @@ pub struct Cohort {
   retained : Int32
   excluded : Int32
   analysis : FormReport?
+  revised : FormReport?
   changes : ChangeSummary?
   intervals : Intervals?
 } derive(ToJson)
@@ -27,6 +28,7 @@ pub struct Comparison {
 
 ///|
 pub struct Study {
+  rules_label : String?
   group_by : String?
   missing : String
   cohorts : Array[Cohort]
@@ -35,6 +37,7 @@ pub struct Study {
 
 ///|
 priv struct Settings {
+  rules_label : String?
   group_by : String?
   reference_form : String?
   reference_group : String?
@@ -74,7 +77,8 @@ fn read_settings(text : String) -> Settings raise {
   validate_fields(
     obj,
     [
-      "group_by", "reference_form", "reference_group", "draws", "seed", "bootstrap",
+      "rules_label", "group_by", "reference_form", "reference_group", "draws", "seed",
+      "bootstrap",
     ],
     "options",
   )
@@ -93,6 +97,7 @@ fn read_settings(text : String) -> Settings raise {
     fail("draws and seed require bootstrap")
   }
   {
+    rules_label: option_text(obj, "rules_label"),
     group_by,
     reference_group,
     reference_form: option_text(obj, "reference_form"),
@@ -203,6 +208,7 @@ fn describe_cohort(
       retained,
       excluded,
       analysis: None,
+      revised: None,
       changes: None,
       intervals: None,
     }
@@ -213,14 +219,33 @@ fn describe_cohort(
     item_ids: design.items.map(x => x.id),
   }
   let analysis = analyze_table(design, table).forms[0]
-  let (changes, paired) = match revised {
+  let (changes, paired, updated) = match revised {
     Some(next) => {
       let b = next.for_form(form.name)
       let (indices, keys) = key_updates(original, b)
       let rows = form.rows.map(row => score_changes(row, b, indices))
-      (Some(change_summary(keys, rows, excluded)), Some(rows))
+      let updated_rows = Array::makei(form.rows.length(), i => {
+        let changes_for_row = rows[i]
+        let original_row = form.rows[i]
+        let responses = original_row.responses.copy()
+        for j, mark in changes_for_row.changes {
+          let index = indices[j]
+          responses[index] = { ..responses[index], points: mark.after, }
+        }
+        ScoredRow::{
+          id: original_row.id,
+          responses,
+          total: changes_for_row.after,
+        }
+      })
+      let updated_table = ScoreTable::{
+        ..table,
+        forms: [{ ..form, rows: updated_rows, }],
+      }
+      let after = analyze_table(next, updated_table).forms[0]
+      (Some(change_summary(keys, rows, excluded)), Some(rows), Some(after))
     }
-    None => (None, None)
+    None => (None, None, None)
   }
   let intervals = if options.draws > 0 {
     Some(
@@ -243,6 +268,7 @@ fn describe_cohort(
     retained,
     excluded,
     analysis: Some(analysis),
+    revised: updated,
     changes,
     intervals,
   }
@@ -394,6 +420,7 @@ pub fn study(
   }
   {
     group_by: settings.group_by,
+    rules_label: settings.rules_label,
     missing: design.missing,
     cohorts,
     comparisons,

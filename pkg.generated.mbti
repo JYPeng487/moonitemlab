@@ -45,6 +45,7 @@ pub struct Cohort {
   retained : Int
   excluded : Int
   analysis : FormReport?
+  revised : FormReport?
   changes : ChangeSummary?
   intervals : Intervals?
 } derive(ToJson)
@@ -226,6 +227,7 @@ pub struct ScoredRow {
 } derive(ToJson)
 
 pub struct Study {
+  rules_label : String?
   group_by : String?
   missing : String
   cohorts : Array[Cohort]
