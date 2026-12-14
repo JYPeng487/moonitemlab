@@ -23,6 +23,15 @@ fn read_file(path : String) -> String raise {
 ///|
 fn command(args : ArrayView[String]) -> String raise {
   match args {
+    ["html", spec, data, opts] =>
+      @lab.study(read_file(spec), read_file(data), read_file(opts)).html()
+    ["html", spec, data, opts, revised] =>
+      @lab.study(
+        read_file(spec),
+        read_file(data),
+        read_file(opts),
+        revision=read_file(revised),
+      ).html()
     ["study", spec, data, opts] =>
       Json(@lab.study(read_file(spec), read_file(data), read_file(opts))).stringify()
     ["study", spec, data, opts, revised] =>
@@ -48,7 +57,7 @@ fn command(args : ArrayView[String]) -> String raise {
     }
     _ =>
       fail(
-        "usage: study DESIGN CSV OPTIONS [REVISION] | rescore DESIGN.json REVISED.json RESPONSES.csv | (score|analyze|review) DESIGN.json RESPONSES.csv | compare DESIGN.json RESPONSES.csv REFERENCE_FORM",
+        "usage: (study|html) DESIGN CSV OPTIONS [REVISION] | rescore DESIGN.json REVISED.json RESPONSES.csv | (score|analyze|review) DESIGN.json RESPONSES.csv | compare DESIGN.json RESPONSES.csv REFERENCE_FORM",
       )
   }
 }

@@ -233,6 +233,7 @@ pub struct Study {
   cohorts : Array[Cohort]
   comparisons : Array[Comparison]
 } derive(ToJson)
+pub fn Study::html(Self) -> String
 
 pub struct Summary {
   count : Int
