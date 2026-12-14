@@ -46,7 +46,7 @@ fn command(args : ArrayView[String]) -> String raise {
     ["rescore", spec, revised, data] =>
       Json(@lab.rescore(read_file(spec), read_file(revised), read_file(data))).stringify()
     ["score", spec, data] =>
-      Json(@lab.parse_design(read_file(spec)).score_csv(read_file(data))).stringify()
+      score_json(@lab.parse_design(read_file(spec)).score_csv(read_file(data)))
     ["analyze", spec, data] =>
       Json(@lab.analyze(read_file(spec), read_file(data))).stringify()
     ["review", spec, data] =>
