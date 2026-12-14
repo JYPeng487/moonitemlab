@@ -227,7 +227,11 @@ pub struct Report {
 /// each form. Blank counts refer to all submissions before row exclusion.
 pub fn analyze(design_json : String, responses_csv : String) -> Report raise {
   let design = parse_design(design_json)
-  let table = design.score_csv(responses_csv)
+  analyze_table(design, design.score_csv(responses_csv))
+}
+
+///|
+fn analyze_table(design : Design, table : ScoreTable) -> Report raise {
   let indices = Array::makei(design.items.length(), i => i)
   let sections = []
   let members : Map[String, Array[Int32]] = Map([])

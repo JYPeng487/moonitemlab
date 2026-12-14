@@ -85,7 +85,14 @@ fn score_record(
 /// Group by optional form and apply the design's missing policy exactly once.
 /// Reports retain per-item blank counts across all submitted records.
 pub fn Design::score_csv(self : Design, text : String) -> ScoreTable raise {
-  let records = parse_csv(text)
+  self.score_records(parse_csv(text))
+}
+
+///|
+fn Design::score_records(
+  self : Design,
+  records : Array[Array[String]],
+) -> ScoreTable raise {
   let positions = columns_for(self, records[0])
   let forms : Array[ScoredForm] = []
   let indices = Map([])
