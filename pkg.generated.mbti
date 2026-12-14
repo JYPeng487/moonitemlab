@@ -25,6 +25,7 @@ pub struct Analysis {
   reliability : Reliability
   items : Array[ItemStats]
 } derive(ToJson)
+pub fn Analysis::to_json(Self) -> Json
 
 pub struct ChangeSummary {
   keys : Array[KeyChange]
@@ -37,6 +38,7 @@ pub struct ChangeSummary {
   mean_after : Double
   mean_delta : Double
 } derive(ToJson)
+pub fn ChangeSummary::to_json(Self) -> Json
 
 pub struct Cohort {
   form : String
@@ -49,6 +51,7 @@ pub struct Cohort {
   changes : ChangeSummary?
   intervals : Intervals?
 } derive(ToJson)
+pub fn Cohort::to_json(Self) -> Json
 
 pub struct Comparison {
   axis : String
@@ -61,6 +64,7 @@ pub struct Comparison {
   total_mean_delta : Double?
   items : Array[ItemContrast]
 } derive(ToJson)
+pub fn Comparison::to_json(Self) -> Json
 
 pub struct Contrast {
   reference : String
@@ -70,6 +74,7 @@ pub struct Contrast {
   total_mean_delta : Double
   items : Array[ItemContrast]
 } derive(ToJson)
+pub fn Contrast::to_json(Self) -> Json
 
 pub struct Design {
   missing : String
@@ -82,6 +87,7 @@ pub struct Exclusion {
   id : String
   blanks : Array[String]
 } derive(ToJson)
+pub fn Exclusion::to_json(Self) -> Json
 
 pub struct FormReport {
   form : String
@@ -91,6 +97,7 @@ pub struct FormReport {
   overall : Analysis
   sections : Array[Analysis]
 } derive(ToJson)
+pub fn FormReport::to_json(Self) -> Json
 
 pub struct Interval {
   valid : Int
@@ -98,6 +105,7 @@ pub struct Interval {
   low : Double?
   high : Double?
 } derive(ToJson)
+pub fn Interval::to_json(Self) -> Json
 
 pub struct Intervals {
   draws : Int
@@ -108,6 +116,7 @@ pub struct Intervals {
   alpha : Interval
   sections : Map[String, Interval]
 } derive(ToJson)
+pub fn Intervals::to_json(Self) -> Json
 
 pub struct Item {
   id : String
@@ -129,6 +138,7 @@ pub struct ItemContrast {
   facility_delta : Double
   corrected_r_delta : Double?
 } derive(ToJson)
+pub fn ItemContrast::to_json(Self) -> Json
 
 pub struct ItemStats {
   id : String
@@ -144,12 +154,14 @@ pub struct ItemStats {
   flags : Array[String]
   options : Array[OptionStats]
 } derive(ToJson)
+pub fn ItemStats::to_json(Self) -> Json
 
 pub struct KeyChange {
   item : String
   before : Array[String]
   after : Array[String]
 } derive(ToJson)
+pub fn KeyChange::to_json(Self) -> Json
 
 pub struct MarkChange {
   item : String
@@ -157,6 +169,7 @@ pub struct MarkChange {
   after : Double
   delta : Double
 } derive(ToJson)
+pub fn MarkChange::to_json(Self) -> Json
 
 pub struct OptionStats {
   label : String
@@ -168,6 +181,7 @@ pub struct OptionStats {
   selection_rest_r : Double?
   flags : Array[String]
 } derive(ToJson)
+pub fn OptionStats::to_json(Self) -> Json
 
 pub struct PersonChange {
   id : String
@@ -176,6 +190,7 @@ pub struct PersonChange {
   delta : Double
   changes : Array[MarkChange]
 } derive(ToJson)
+pub fn PersonChange::to_json(Self) -> Json
 
 pub struct Reliability {
   alpha : Double?
@@ -183,6 +198,7 @@ pub struct Reliability {
   alpha_reason : String?
   kr20_reason : String?
 } derive(ToJson)
+pub fn Reliability::to_json(Self) -> Json
 
 pub struct Report {
   missing : String
@@ -190,6 +206,7 @@ pub struct Report {
 } derive(ToJson)
 pub fn Report::compare(Self, String) -> Array[Contrast] raise
 pub fn Report::review(Self) -> String
+pub fn Report::to_json(Self) -> Json
 
 pub struct RescoredForm {
   form : String
@@ -197,21 +214,25 @@ pub struct RescoredForm {
   rows : Array[PersonChange]
   excluded : Array[Exclusion]
 } derive(ToJson)
+pub fn RescoredForm::to_json(Self) -> Json
 
 pub struct Rescoring {
   forms : Array[RescoredForm]
 } derive(ToJson)
+pub fn Rescoring::to_json(Self) -> Json
 
 pub struct Response {
   points : Double
   selected : Array[String]
   blank : Bool
 } derive(ToJson)
+pub fn Response::to_json(Self) -> Json
 
 pub struct ScoreTable {
   item_ids : Array[String]
   forms : Array[ScoredForm]
 } derive(ToJson)
+pub fn ScoreTable::to_json(Self) -> Json
 
 pub struct ScoredForm {
   name : String
@@ -219,12 +240,14 @@ pub struct ScoredForm {
   excluded : Array[String]
   blanks : Array[Int]
 } derive(ToJson)
+pub fn ScoredForm::to_json(Self) -> Json
 
 pub struct ScoredRow {
   id : String
   responses : Array[Response]
   total : Double
 } derive(ToJson)
+pub fn ScoredRow::to_json(Self) -> Json
 
 pub struct Study {
   rules_label : String?
@@ -234,6 +257,7 @@ pub struct Study {
   comparisons : Array[Comparison]
 } derive(ToJson)
 pub fn Study::html(Self) -> String
+pub fn Study::to_json(Self) -> Json
 
 pub struct Summary {
   count : Int
@@ -243,6 +267,7 @@ pub struct Summary {
   variance : Double?
   sd : Double?
 } derive(ToJson)
+pub fn Summary::to_json(Self) -> Json
 
 pub struct TailGroups {
   lower_cutoff : Double
@@ -253,6 +278,7 @@ pub struct TailGroups {
   upper_facility : Double
   discrimination : Double
 } derive(ToJson)
+pub fn TailGroups::to_json(Self) -> Json
 
 // Type aliases
 
