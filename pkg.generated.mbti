@@ -4,6 +4,8 @@ package "JYPeng487/moonitemlab"
 // Values
 pub fn analyze(String, String) -> Report raise
 
+pub fn bootstrap(String, String, draws? : Int, seed? : Int, indices? : Array[Array[Int]], revision? : String) -> Intervals raise
+
 pub fn consistency(Array[Array[Double]], binary? : Bool) -> Reliability raise
 
 pub fn parse_csv(String) -> Array[Array[String]] raise
@@ -62,6 +64,23 @@ pub struct FormReport {
   excluded : Int
   overall : Analysis
   sections : Array[Analysis]
+} derive(ToJson)
+
+pub struct Interval {
+  valid : Int
+  status : String
+  low : Double?
+  high : Double?
+} derive(ToJson)
+
+pub struct Intervals {
+  draws : Int
+  seed : Int?
+  mean : Interval
+  mean_delta : Interval?
+  facility : Map[String, Interval]
+  alpha : Interval
+  sections : Map[String, Interval]
 } derive(ToJson)
 
 pub struct Item {
