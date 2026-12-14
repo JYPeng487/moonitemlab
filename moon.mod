@@ -1,6 +1,6 @@
 name = "JYPeng487/moonitemlab"
 
-version = "0.1.1"
+version = "0.2.0"
 
 license = "MIT"
 
@@ -16,6 +16,6 @@ keywords = [
   "survey",
 ]
 
-description = "Score exams and surveys, inspect distractors and corrected item correlations, and measure internal consistency in MoonBit."
+description = "Score and rescore exams, compare classes, bootstrap survey reliability and generate offline HTML reports in MoonBit."
 
 preferred_target = "js"
